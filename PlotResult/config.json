@@ -1,0 +1,84 @@
+{
+  "data_dir": "../data/PlotSource/Experiment1-5",
+  "output_dir": "pic",
+  "formats": [
+    "png",
+    "svg",
+    "pdf"
+  ],
+  "dpi": 400,
+  "training_uab": [
+    -0.08,
+    -0.072,
+    -0.03,
+    0.008,
+    0.01
+  ],
+  "figure1": {
+    "file": "Energy_overlap.csv"
+  },
+  "figure2": {
+    "model": "Poincare_ODE.csv",
+    "rc": "Poincare_RC.csv"
+  },
+  "figure3": {
+    "file": "Critical_scaling.csv"
+  },
+  "figure4": {
+    "highlight_color": "#476f91",
+    "highlight_alpha": 0.45,
+    "cases": [
+      {
+        "file": "Phase_difference_uab-0.035.csv",
+        "uab": -0.035,
+        "title": "Phase locking",
+        "zoom": [
+          125,
+          165
+        ],
+        "source_model": "Step5_OrderParameters/PhaseDifference/Phase_difference_u1.2_uab-0.035_ODE.csv",
+        "source_rc": "Step5_OrderParameters/PhaseDifference/Phase_difference_u1.2_uab-0.035_RC.csv",
+        "dt": 0.1
+      },
+      {
+        "file": "Phase_difference_uab-0.032.csv",
+        "uab": -0.032,
+        "title": "Running phase",
+        "zoom": [
+          125,
+          165
+        ],
+        "source_model": "Step5_OrderParameters/PhaseDifference/Phase_difference_u1.2_uab-0.032_ODE.csv",
+        "source_rc": "Step5_OrderParameters/PhaseDifference/Phase_difference_u1.2_uab-0.032_RC.csv",
+        "dt": 0.1
+      }
+    ]
+  },
+  "figure5": {
+    "model": "Order_parameters_ODE.csv",
+    "rc": "Order_parameters_RC.csv",
+    "u": 1.2,
+    "slip_guides": [-0.0336, 0.0085]
+  },
+  "figure6": {
+    "model": "../Experiment6/Boundaries_ODE.csv",
+    "rc": "../Experiment6/Boundaries_RC.csv"
+  },
+  "source_dir": "../data",
+  "sources": {
+    "energy_mat": "Step2_Energy/Energy_full_u1.2.mat",
+    "energy_jld2": "Step2_Energy/Energy_full_u1.2.jld2",
+    "sections_model": "Step3_Poincare/Poincare_ODE_u1.2.mat",
+    "sections_rc": "Step3_Poincare/Poincare_RC_u1.2.mat",
+    "critical": "Step4_CriticalExponent/Critical_scaling_u1.2.mat",
+    "order_model": "Step5_OrderParameters/Order_parameters_u1.2.mat",
+    "order_rc": "Step5_OrderParameters/Order_parameters_u1.2.mat"
+  },
+  "linear_data": {
+    "source_dir": "../data/Step6_LinearRelationship",
+    "data_dir": "../data/PlotSource/Experiment6"
+  },
+  "figure7": {
+    "fit": "../Experiment6/Linear_fit.csv"
+  }
+}

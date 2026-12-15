@@ -1,0 +1,21 @@
+# true loads the fitted weights and starting state used in the paper.
+# false retrains the models. Even with the same seed, small rounding differences
+# in matrix operations can grow as each prediction feeds the next step.
+use_saved_model = true
+
+# Five-point model for Steps 1–5
+u = 1.2
+training_uab = [-0.080, -0.072, -0.030, 0.008, 0.010]
+train_steps = 3000             # Number of input–target pairs per training point
+training_warmup_steps = 99
+prediction_warmup_steps = 100
+
+seed = 560597
+res_size = 800
+p = 1.0
+res_radius = 0.18
+in_scale = 1.09
+bias_scaling = 1.09
+leaking = 1.0
+ridge = 1e-9
+square_nodes = "odd"
