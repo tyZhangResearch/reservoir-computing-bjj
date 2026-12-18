@@ -3,6 +3,8 @@ module SeriesAnalysis
 
 import ..Physics, ..OrderParameters, ..RC
 using DelimitedFiles, Statistics
+using Random: Xoshiro
+using SHA: sha256
 import JLD2
 
 const u0 = [0.2, 0.0, 0.4, 0.0]
@@ -266,20 +268,41 @@ function train_model(g)
     return model, initial
 end
 
-# The saved model fixes the training settings. The scan range and duration may vary.
-function load_model(g, matrix_dir)
-    saved = JLD2.load(joinpath(matrix_dir, "u_$(g.u).jld2"))
+# The model fixes the training settings. The scan range and duration may vary.
+function load_model(g, model_dir)
+    saved = JLD2.load(joinpath(model_dir, "u_$(g.u).jld2"))
     same_settings = all(getproperty(g, Symbol(k)) == v for (k, v) in saved["settings"])
     same_settings && saved["warmup_steps"] == warmup_steps &&
         saved["dt"] == dt && saved["u0"] == u0 ||
         error("Model settings differ for u=$(g.u). Set use_saved_model = false to retrain.")
-    weights = RC.RCWeights(saved["W"], saved["Win"], saved["B"])
+
+    # Each group has its own random stream. Draw the matrices in training order.
+    rng = Xoshiro(Int(g.seed))
+    n = Int(g.res_size)
+    Win = RC.generate_random_matrix(n, 4; scale=g.in_scale, rng=rng)
+    W = RC.generate_sparse_matrix(n, g.p; rng=rng)
+    W .*= saved["W_scale"]
+    B = RC.generate_parameter_matrix(n, 1; bias_scaling=g.bias_scaling, rng=rng)
+
+    # Check the exact Float64 values in Julia column order before forecasting.
+    Wout = saved["Wout"]
     initial = RC.RCState(saved["prediction_start_r"], saved["prediction_start_u"])
-    return (weights=weights, Wout=saved["Wout"]), initial
+    for (name, values) in (("W", W), ("Win", Win), ("B", B), ("Wout", Wout),
+                           ("prediction_start_r", initial.r), ("prediction_start_u", initial.u))
+        bytes2hex(sha256(reinterpret(UInt8, vec(values)))) == saved["sha256"][name] ||
+            error("SHA-256 mismatch for $name at u=$(g.u). Check the model files and RC_series.csv. " *
+                  "Use Julia 1.11.5 and StatsBase 0.34.6 for the supplied models.")
+    end
+    return (weights=RC.RCWeights(W, Win, B), Wout=Wout), initial
 end
 
-function rc_scan(g, folder, matrix_dir)
-    model, initial = isnothing(matrix_dir) ? train_model(g) : load_model(g, matrix_dir)
+# A single group can run directly from its model directory or train on demand.
+function rc_scan(g, folder, model_dir)
+    model, initial = isnothing(model_dir) ? train_model(g) : load_model(g, model_dir)
+    return rc_scan(g, folder, model, initial)
+end
+
+function rc_scan(g, folder, model, initial)
     n = round(Int, g.T / dt)
     time = (warmup_steps .+ (1:n)) .* dt
     rows = NamedTuple[]

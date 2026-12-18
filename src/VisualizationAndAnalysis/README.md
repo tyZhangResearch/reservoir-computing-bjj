@@ -35,4 +35,4 @@ Column 1 holds the ODE initial condition. To compare with a prediction made dire
 
 The [Step 6 notebook](../../Experiment/step6%20Linear_relationship.ipynb) loads `Physics`, `OrderParameters` and `RC` before `SeriesAnalysis`. It reads the 18 parameter rows, assigns independent groups to Julia threads and writes per-group observables.
 
-`ode_scan` refines the ODE transitions. `rc_scan` uses the specified prediction grid. A phase slip occurs when the unwrapped phase difference changes by at least $2π$ from its first value. `fit_line` uses the finite RC boundary pairs. The [plotting scripts](../../PlotResult/README.md) read the saved tables.
+`load_model` uses the group seed and saved recurrent scale to reconstruct `Win`, `W` and `B`. It [verifies the weights and prediction state](../../Experiment/README.md#model-verification) before the scans. `ode_scan` refines the ODE transitions. `rc_scan` uses the specified prediction grid. A phase slip occurs when the unwrapped phase difference changes by at least $2π$ from its first value. `fit_line` uses the finite RC boundary pairs. The [plotting scripts](../../PlotResult/README.md) read the saved tables.

@@ -13,8 +13,7 @@ def plot(self):
         for col,case in enumerate(cases[row]):
             mask=d['case']==case;values=np.unique(d['uab'][mask])
             if len(values)!=1: raise ValueError('One uab value required per section case.')
-            # Display-only label agreed with the manuscript caption;
-            # leave the source parameter and section coordinates unchanged.
+            # The caption labels the ODE section at 0.008621 as 0.008622.
             display_uab='0.008622' if row==0 and np.isclose(values[0],0.008621,rtol=0,atol=1e-10) else format(values[0],'.6g')
             label=r'$u_{ab}='+display_uab+'$'
             axs[row,col].scatter(d['S'][mask],d['theta'][mask],s=2.3,c=[BLACK,RED][row],

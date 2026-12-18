@@ -16,9 +16,9 @@ Use [run_all.ipynb](run_all.ipynb) for a complete run. The [root guide](../READM
 
 ### Training and prediction
 
-Step 1 loads [RC_matrices.jld2](Parameters/RC_matrices.jld2) by default. This file contains the four matrices (`W`, `Win`, `B`, `Wout`), the reservoir state and next input (`prediction_start_r`, `prediction_start_u`), and the model settings. It contains no prediction trajectories. The notebook checks the settings against `RC.toml` and computes the 100,000-step forecast at $u_{ab}=0.0085942415188$.
+Step 1 loads [RC_matrices.jld2](Parameters/RC_matrices.jld2) by default. This file contains the four matrices (`W`, `Win`, `B`, `Wout`), the reservoir state and next input (`prediction_start_r`, `prediction_start_u`), and the model settings. It contains no prediction trajectories. The notebook checks the settings against `RC.toml` and compares a 100,000-step RC forecast with the ODE at $u_{ab}=0.005$. This coupling lies between two training points, $-0.030$ and $0.008$. The RC predictions in Steps 2–4 start independently from the saved warmup state. Step 4 uses the critical couplings listed below.
 
-To change the training settings or fit the model from scratch, set `use_saved_model = false` and rerun Steps 1–5. Step 1 writes the active model to `data/Step1_Training/` in either mode. The supplied matrices remain unchanged. To switch back, restore the original settings, set `use_saved_model = true` and rerun Steps 1–5.
+To change the training settings or fit the model from scratch, set `use_saved_model = false` and rerun Steps 1–5. Step 1 writes the active model to `data/Step1_Training/` in either mode. The supplied matrices remain unchanged. The saved model requires the matching training settings in `RC.toml`.
 
 **Why can the same seed give different predictions?** The seed controls random initialization. When the code fits the readout matrix `Wout`, different linear algebra libraries can round intermediate results differently. Even a small change in `Wout` can change the predicted state. The reservoir then uses that prediction as its next input, so the difference can grow over thousands of steps.
 
@@ -48,7 +48,7 @@ The grid approaches each critical coupling with successively halved intervals. T
 
 [Step 6](step6%20Linear_relationship.ipynb) reads [RC_series.csv](Parameters/RC_series.csv) in ascending order from $u=0.1$ to $1.8$ in steps of $0.1$. Each row defines an independent model, including the row for $u=1.2$. Step 6 does not load the Step 1 model.
 
-The `use_saved_model` switch in [RC.toml](Parameters/RC.toml) also controls Step 6. With `true`, each group loads its own matrices and 99-step warmup state from [RC_series/](Parameters/RC_series/) and checks the training settings against its CSV row. With `false`, each group trains from the five couplings and hyperparameters in that row. Both modes use the scan grid and prediction duration from the CSV. Neither mode overwrites the supplied matrices.
+The `use_saved_model` switch in [RC.toml](Parameters/RC.toml) controls how Step 6 obtains each model. With `true`, it uses the fitted readout and prediction state in [RC_series/](Parameters/RC_series/). With `false`, it trains on the five couplings in the corresponding CSV row. Both modes take the scan grid and prediction duration from the CSV and leave the supplied model files intact.
 
 | Fields | Meaning |
 |---|---|
@@ -61,3 +61,21 @@ The `use_saved_model` switch in [RC.toml](Parameters/RC.toml) also controls Step
 Each RC model uses a 99-step warmup at its first training coupling and reuses this state to start each prediction. The ODE calculation scans the full range from $-0.150$ to $0.040$ at spacing $0.001$, refines candidate transitions at spacing $0.0001$ and checks nearby points by extending the duration from 9,000 to 36,000 time units. The RC calculation uses the row's scan grid and extra couplings. It extracts its own transitions directly from those predictions.
 
 Each group writes its own [result tables](../data/README.md). After all groups finish, the notebook collects the boundaries and fits $U_p$ as a linear function of $U_c^-$ using RC rows with both coordinates finite.
+
+### Model verification
+
+With `use_saved_model = true`, Step 6 verifies that each group starts from the model used for the paper. A seed alone cannot identify the exact weights if the random number generator or sampling algorithm differs between environments.
+
+Each `RC_series/u_*.jld2` file stores the fitted readout `Wout`, the state and input after 99 warmup steps, the training settings, the recurrent weight multiplier `W_scale` and reference SHA-256 checksums. Julia draws `Win`, `W` and `B` in training order with a separate `Xoshiro` generator for each group. It applies `W_scale` to `W` directly, without computing eigenvalues or fitting a readout.
+
+Before any Step 6 ODE scan, the program checks all 18 groups.
+
+| Check | What a match confirms |
+|---|---|
+| Model settings | The seed, five training points, training length and hyperparameters match the CSV row. The initial condition, sampling interval and warmup length match the experiment. |
+| Weight checksums | The reconstructed `Win`, `W` and `B` and the stored `Wout` have the same `Float64` values, bit for bit, as the reference matrices. |
+| Start state checksums | The reservoir state `prediction_start_r` and the next input `prediction_start_u` match the reference vectors bit for bit. |
+
+These checks establish the starting conditions for prediction. The scan range, spacing, extra couplings and prediction duration come from the CSV and can vary independently. Floating-point arithmetic during a closed-loop prediction can still differ across computers, so a successful check does not guarantee identical trajectories, transition points or fitted slopes.
+
+**If a check fails**, Step 6 stops before scanning and does not retrain automatically. For example, `SHA-256 mismatch for W at u=0.1` means that the reconstructed recurrent weights differ for that group. Check that the supplied `RC_series.csv` and `RC_series/` files belong together. Use Julia 1.11.5 with the repository project, which specifies StatsBase 0.34.6. The `false` setting trains independent models without checking them against the supplied models.
